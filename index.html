@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEON LABYRINTH — Escape the Grid</title>
+<meta name="description" content="A neon maze game: gather every shard, dodge the wraiths, and escape through the portal.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23070b1e'/%3E%3Cpath d='M18 82V18h44v28H38v14h26v22' fill='none' stroke='%2322e6ff' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='78' cy='78' r='9' fill='%23ff2e9a'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="app">
+  <header id="hud" aria-label="Game status">
+    <div class="hud-brand">
+      <span class="logo-mark" aria-hidden="true"></span>
+      <span class="logo-text">NEON<span>LABYRINTH</span></span>
+    </div>
+    <div class="hud-stats">
+      <div class="stat"><label>LEVEL</label><strong id="hud-level">1</strong></div>
+      <div class="stat"><label>SCORE</label><strong id="hud-score">0</strong></div>
+      <div class="stat"><label>SHARDS</label><strong id="hud-shards">0/3</strong></div>
+      <div class="stat"><label>TIME</label><strong id="hud-time">90</strong></div>
+      <div class="stat"><label>LIVES</label><strong id="hud-lives" aria-label="lives">♥♥♥</strong></div>
+      <div class="stat best"><label>BEST</label><strong id="hud-best">0</strong></div>
+    </div>
+    <div class="hud-actions">
+      <button id="btn-hint" class="icon-btn" title="Show the path (H)" aria-label="Show hint">?</button>
+      <button id="btn-sound" class="icon-btn" title="Mute / unmute (M)" aria-label="Toggle sound">♪</button>
+      <button id="btn-pause" class="icon-btn" title="Pause (P)" aria-label="Pause">❚❚</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="game" width="960" height="640" aria-label="Neon Labyrinth maze game canvas"></canvas>
+    <canvas id="minimap" width="150" height="110" aria-label="Minimap"></canvas>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="dash-meter" aria-hidden="true"><span id="dash-fill"></span><em>DASH</em></div>
+
+    <!-- ============ MENU ============ -->
+    <section id="menu" class="overlay">
+      <div class="panel menu-panel">
+        <p class="eyebrow">✦ A MAZE GAME OF SHARDS &amp; WRAITHS ✦</p>
+        <h1 class="title">NEON<br><span>LABYRINTH</span></h1>
+        <p class="tagline">Gather every <b class="gold">◆ shard</b> to open the portal.<br>
+        The <b class="pink">wraiths</b> know the way too — and they are hungry.</p>
+
+        <button id="btn-play" class="play-btn">▶&nbsp; ENTER THE MAZE</button>
+        <p class="press-enter">or press <kbd>Enter</kbd></p>
+
+        <div class="difficulty" role="radiogroup" aria-label="Difficulty">
+          <button class="diff" data-diff="easy" role="radio" aria-checked="false">🌙 Easy</button>
+          <button class="diff selected" data-diff="normal" role="radio" aria-checked="true">⚡ Normal</button>
+          <button class="diff" data-diff="hard" role="radio" aria-checked="false">🔥 Hard</button>
+        </div>
+
+        <div class="howto">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>←↑↓→</kbd><span>Move</span></div>
+          <div><kbd>Space</kbd><span>Dash</span></div>
+          <div><kbd>H</kbd><span>Hint path</span></div>
+          <div><kbd>P</kbd><span>Pause</span></div>
+          <div><kbd>R</kbd><span>Restart</span></div>
+          <div class="touch-note">📱 Touch: on-screen pad + swipe</div>
+        </div>
+        <p class="menu-best" id="menu-best"></p>
+      </div>
+    </section>
+
+    <!-- ============ PAUSE ============ -->
+    <section id="pause" class="overlay hidden">
+      <div class="panel small-panel">
+        <h2>⏸ Paused</h2>
+        <p>The wraiths wait. For now.</p>
+        <button id="btn-resume" class="play-btn small">▶ Resume</button>
+        <button id="btn-restart-pause" class="ghost-btn">↻ Restart level</button>
+        <button id="btn-quit-pause" class="ghost-btn">⌂ Back to menu</button>
+      </div>
+    </section>
+
+    <!-- ============ LEVEL CLEAR / GAME OVER / WIN ============ -->
+    <section id="endcard" class="overlay hidden">
+      <div class="panel small-panel">
+        <p class="eyebrow" id="end-eyebrow">LEVEL CLEAR</p>
+        <h2 id="end-title">You escaped!</h2>
+        <p id="end-text"></p>
+        <div class="end-stats" id="end-stats"></div>
+        <button id="btn-next" class="play-btn small">Next level →</button>
+        <button id="btn-retry" class="ghost-btn hidden">↻ Try again</button>
+        <button id="btn-quit-end" class="ghost-btn">⌂ Back to menu</button>
+      </div>
+    </section>
+
+    <!-- ============ TOUCH PAD ============ -->
+    <div id="touchpad" aria-hidden="true">
+      <div class="pad-grid">
+        <span></span><button data-dir="up">▲</button><span></span>
+        <button data-dir="left">◀</button><button id="touch-dash">⚡</button><button data-dir="right">▶</button>
+        <span></span><button data-dir="down">▼</button><span></span>
+      </div>
+    </div>
+  </main>
+
+  <footer id="foot">
+    <span>◆ Collect all shards → portal opens → escape before time runs out</span>
+    <span class="foot-sep">·</span>
+    <span>Dash through danger with <kbd>Space</kbd></span>
+    <span class="foot-sep">·</span>
+    <span id="foot-seed">Seed #1337</span>
+  </footer>
+</div>
+<script src="game.js"></script>
+</body>
+</html>
